@@ -63,7 +63,8 @@ Game.createLobby = function (actions) {
 
   return {
     render: function (room, isHost, code) {
-      linkInput.value = window.location.href.split('#')[0] + '#room=' + code;
+      const isLocalFile = window.location.protocol === 'file:';
+      linkInput.value = isLocalFile ? code : window.location.href.split('#')[0] + '#room=' + code;
       hostControls.hidden = !isHost;
       startButton.hidden = !isHost;
       startButton.disabled = room.players.length < 2;

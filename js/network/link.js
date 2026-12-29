@@ -7,7 +7,10 @@ Game.createLink = function (connection, readMessage, events) {
   let received = 0;
 
   function send(message, canSkip) {
-    if (!closed) connection.send(message, canSkip);
+    if (closed || !connection.open) return;
+    const channel = connection.dataChannel;
+    if (canSkip && channel && channel.bufferedAmount > settings.maxBufferedBytes) return;
+    connection.send(message);
   }
 
   function close() {
@@ -27,14 +30,6 @@ Game.createLink = function (connection, readMessage, events) {
     return received <= settings.maxMessagesPerSecond;
   }
 
-  function receive(data) {
-    const now = performance.now();
-    lastSeen = now;
-    if (closed || !isWithinRate(now)) return;
-    const message = readMessage(data);
-    if (message && message.type !== 'ping') events.onMessage(message);
-  }
-
   const timer = window.setInterval(function () {
     const now = performance.now();
     if (now - lastCheck > 5000) lastSeen = now;
@@ -46,5 +41,23 @@ Game.createLink = function (connection, readMessage, events) {
     }
   }, 1000);
 
-  return { send: send, close: close, receive: receive };
+  connection.on('data', function (data) {
+    const now = performance.now();
+    lastSeen = now;
+    if (closed || !isWithinRate(now)) return;
+    const message = readMessage(data);
+    if (message && message.type !== 'ping') events.onMessage(message);
+  });
+  connection.on('close', close);
+  connection.on('error', close);
+
+  return { send: send, close: close };
+};
+
+Game.keepPeerReachable = function (peer) {
+  peer.on('disconnected', function () {
+    window.setTimeout(function () {
+      if (!peer.destroyed && peer.disconnected) peer.reconnect();
+    }, 2000);
+  });
 };
