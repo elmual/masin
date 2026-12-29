@@ -38,6 +38,13 @@ Game.config = {
     medium: { label: 'Orta', power: 0.66, reaction: 0.35, aimError: 2, prediction: 0.4 },
     hard: { label: 'Güclü', power: 1, reaction: 0.05, aimError: 0.2, prediction: 1 }
   },
+  banners: [
+    { text: 'Seyidin dönəri 3 manat', background: '#c8321f', color: '#ffffff' },
+    { text: 'ASPA-nın uşaqları', background: '#12507f', color: '#ffffff' },
+    { text: 'Maşın futbolu', background: '#ffd052', color: '#0c2030' },
+    { text: 'UPD qəsəbəsi', background: '#1f7a4a', color: '#ffffff' },
+    { text: 'Uduzan qoturdu', background: '#17191c', color: '#ffd052' }
+  ],
   goalsToWin: 5,
   step: 1 / 120,
   goalPause: 2.5,

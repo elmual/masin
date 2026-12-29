@@ -32,7 +32,7 @@ Game.createLink = function (connection, readMessage, events) {
 
   const timer = window.setInterval(function () {
     const now = performance.now();
-    if (now - lastCheck > 5000) lastSeen = now;
+    if (!connection.open || now - lastCheck > 5000) lastSeen = now;
     lastCheck = now;
     if (now - lastSeen > settings.silenceTimeout) {
       close();

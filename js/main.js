@@ -31,7 +31,7 @@
     ball: Game.createBall(),
     goals: [Game.createGoal(-1), Game.createGoal(1)]
   };
-  scene.add(Game.createField(), arena.ball.mesh);
+  scene.add(Game.createField(), Game.createBanners(), arena.ball.mesh);
   arena.goals.forEach(function (goal) {
     scene.add(goal.mesh);
   });
