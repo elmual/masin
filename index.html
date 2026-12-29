@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src 'self' file: data: blob:; connect-src https://0.peerjs.com wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+  <title>Maşın futbolu</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div class="score">
+    <span id="first-team" class="team first">Siz</span>
+    <span class="points"><span id="first-score">0</span> : <span id="second-score">0</span></span>
+    <span id="second-team" class="team second">Kompüter</span>
+    <span id="level-name" class="level-name"></span>
+  </div>
+
+  <div id="goal-message" class="goal-message" role="status">
+    QOL!
+    <span id="goal-scorer" class="goal-scorer"></span>
+  </div>
+
+  <div id="notice" class="notice" role="status" hidden></div>
+
+  <ul class="controls">
+    <li><kbd>W</kbd><kbd>S</kbd> və ya <kbd>↑</kbd><kbd>↓</kbd> qaz / geri</li>
+    <li><kbd>A</kbd><kbd>D</kbd> və ya <kbd>←</kbd><kbd>→</kbd> dönmə</li>
+    <li><kbd>Space</kbd> əyləc</li>
+    <li><kbd>R</kbd> yenidən başlat</li>
+    <li><kbd>Esc</kbd> menyu / fasilə</li>
+  </ul>
+
+  <div id="menu" class="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <div class="menu-panel">
+      <h1 id="menu-title">Maşın futbolu</h1>
+
+      <div id="main-view">
+        <div class="profile">
+          <label class="field" for="player-name">
+            Adınız
+            <input id="player-name" type="text" maxlength="16" placeholder="Adınızı yazın" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="field plate-field" for="player-plate">
+            Maşın nömrəsi
+            <input id="player-plate" type="text" maxlength="12" placeholder="10 AA 123" autocomplete="off" spellcheck="false" aria-describedby="plate-error">
+          </label>
+        </div>
+        <p id="plate-error" class="error" role="alert" hidden>Nömrəni 10 AA 123 formatında yazın.</p>
+
+        <button id="resume" class="menu-button wide" type="button" hidden>Davam et</button>
+
+        <h2>Kompüterə qarşı</h2>
+        <div class="button-row">
+          <button class="menu-button easy" type="button" data-level="easy">Zəif</button>
+          <button class="menu-button medium" type="button" data-level="medium">Orta</button>
+          <button class="menu-button hard" type="button" data-level="hard">Güclü</button>
+        </div>
+
+        <h2>Dostlarla</h2>
+        <div class="button-row">
+          <button class="menu-button room" type="button" data-create="1">1v1 otaq yarat</button>
+          <button class="menu-button room" type="button" data-create="2">2v2 otaq yarat</button>
+        </div>
+        <form id="join-form" class="join-form">
+          <input id="room-code" type="text" maxlength="2000" placeholder="Otağın linki və ya kodu" aria-label="Otağın linki və ya kodu" autocomplete="off" spellcheck="false">
+          <button id="join-room" class="menu-button room" type="submit">Qoşul</button>
+        </form>
+        <p id="menu-status" class="status" role="status"></p>
+        <p class="note">5 qol vuran qalib gəlir. Birgə oyunda adınızı və nömrənizi otaqdakılar görür.</p>
+      </div>
+
+      <div id="room-view" hidden>
+        <div class="link-row">
+          <input id="room-link" type="text" readonly aria-label="Dəvət linki">
+          <button id="copy-link" class="menu-button room" type="button">Kopyala</button>
+        </div>
+        <div id="host-controls" class="button-row">
+          <button class="menu-button option" type="button" data-size="1">1v1</button>
+          <button class="menu-button option" type="button" data-size="2">2v2</button>
+          <button id="shuffle-teams" class="menu-button option" type="button">Qarışdır</button>
+        </div>
+        <div class="teams">
+          <section class="team-card first">
+            <h2>Ağ komanda</h2>
+            <ul data-team-list="0"></ul>
+            <button class="menu-button option" type="button" data-team="0">Bu komandaya keç</button>
+          </section>
+          <section class="team-card second">
+            <h2>Mavi komanda</h2>
+            <ul data-team-list="1"></ul>
+            <button class="menu-button option" type="button" data-team="1">Bu komandaya keç</button>
+          </section>
+        </div>
+        <p id="room-hint" class="status" role="status"></p>
+        <div class="button-row">
+          <button id="leave-room" class="menu-button option" type="button">Otaqdan çıx</button>
+          <button id="start-match" class="menu-button easy" type="button">Oyunu başlat</button>
+        </div>
+      </div>
+
+      <div id="pause-view" hidden>
+        <div class="button-row">
+          <button id="pause-leave" class="menu-button option" type="button">Otaqdan çıx</button>
+          <button id="room-resume" class="menu-button easy" type="button">Davam et</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/vendor/three.min.js"></script>
+  <script src="js/vendor/peerjs.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/field.js"></script>
+  <script src="js/goal.js"></script>
+  <script src="js/ball.js"></script>
+  <script src="js/car-model.js"></script>
+  <script src="js/car.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/match.js"></script>
+  <script src="js/network/protocol.js"></script>
+  <script src="js/network/link.js"></script>
+  <script src="js/network/host.js"></script>
+  <script src="js/network/guest.js"></script>
+  <script src="js/hud.js"></script>
+  <script src="js/menu.js"></script>
+  <script src="js/lobby.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
