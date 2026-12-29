@@ -6,21 +6,19 @@ Game.createRoomGuest = function (code, profile, events) {
     playing: 'Oyun artıq başlayıb. Bitəndən sonra yenidən cəhd edin.',
     version: 'Oyunun versiyaları fərqlidir. Səhifəni yeniləyin.'
   };
-  const peer = new Peer(protocol.createGuestId(), { debug: 0 });
-  let link = null;
   let joined = false;
   let closed = false;
 
   const joinTimer = window.setTimeout(function () {
-    fail('Qoşulmaq alınmadı. Otaq bağlana bilər və ya şəbəkə birbaşa bağlantıya icazə vermir.');
+    fail('Otaq cavab vermir. Bir az sonra yenidən cəhd edin.');
   }, settings.connectTimeout);
 
   function close() {
     if (closed) return;
     closed = true;
     window.clearTimeout(joinTimer);
-    if (link) link.close();
-    peer.destroy();
+    link.close();
+    relay.close();
   }
 
   function fail(text) {
@@ -42,31 +40,34 @@ Game.createRoomGuest = function (code, profile, events) {
     }
   }
 
-  function connect() {
-    if (link || closed) return;
-    const connection = peer.connect(settings.idPrefix + code, { serialization: 'json', reliable: true });
-    link = Game.createLink(connection, protocol.readHostMessage, {
-      onMessage: handleMessage,
-      onClose: function () {
-        fail(joined ? 'Otaqla bağlantı kəsildi.' : 'Qoşulmaq alınmadı.');
-      }
-    });
-    connection.on('open', function () {
+  function describeClose(code) {
+    if (code === 4004) return 'Belə otaq tapılmadı. Linki yoxlayın, otaq sahibinin səhifəsi açıq olmalıdır.';
+    if (code === 4000) return 'Otaq sahibi çıxdı, otaq bağlandı.';
+    if (code === 4008) return reasons.full;
+    return joined ? 'Otaqla bağlantı kəsildi.' : 'Qoşulmaq alınmadı. İnternet bağlantısını yoxlayın.';
+  }
+
+  const relay = Game.openRelay(code, 'guest', {
+    onOpen: function () {
       link.send({
         type: 'hello',
         version: settings.version,
         name: profile.name,
         plate: profile.plate
       });
-    });
-  }
-
-  peer.on('open', connect);
-  peer.on('error', function (error) {
-    if (joined) return;
-    fail(error.type === 'peer-unavailable'
-      ? 'Belə otaq tapılmadı. Linki yoxlayın.'
-      : 'Qoşulmaq alınmadı. İnternet bağlantısını yoxlayın.');
+    },
+    onMessage: function (message) {
+      link.receive(message);
+    },
+    onClose: function (closeCode) {
+      fail(describeClose(closeCode));
+    }
+  });
+  const link = Game.createLink(relay, protocol.readHostMessage, {
+    onMessage: handleMessage,
+    onClose: function () {
+      fail(describeClose(0));
+    }
   });
 
   return {

@@ -170,9 +170,6 @@ Game.protocol = (function () {
     createCode: function () {
       return randomText(settings.codeLength);
     },
-    createGuestId: function () {
-      return settings.idPrefix + 'guest-' + randomText(20);
-    },
     readCode: readCode,
     packControls: packControls,
     packState: function (state) {

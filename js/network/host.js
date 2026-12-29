@@ -2,8 +2,7 @@ Game.createRoomHost = function (profile, teamSize, events) {
   const settings = Game.config.network;
   const protocol = Game.protocol;
   const code = protocol.createCode();
-  const peer = new Peer(settings.idPrefix + code, { debug: 0 });
-  const links = new Set();
+  const links = new Map();
   const room = { teamSize: teamSize, phase: 'lobby', match: 0, winner: -1, paused: false, pausedBy: '' };
   let members = [createMember(profile, 0, null)];
   let slots = [];
@@ -117,13 +116,17 @@ Game.createRoomHost = function (profile, teamSize, events) {
     }
   }
 
-  function accept(connection) {
-    if (connection.serialization !== 'json' || links.size >= settings.maxPendingConnections) {
-      connection.close();
-      return;
-    }
+  function accept(id) {
     let member = null;
     let refused = false;
+    const connection = {
+      send: function (message, canSkip) {
+        relay.send({ to: id, data: message }, canSkip);
+      },
+      close: function () {
+        relay.send({ to: id, close: true });
+      }
+    };
     const link = Game.createLink(connection, protocol.readGuestMessage, {
       onMessage: function (message) {
         if (member) {
@@ -134,37 +137,60 @@ Game.createRoomHost = function (profile, teamSize, events) {
         }
       },
       onClose: function () {
-        links.delete(link);
+        links.delete(id);
         if (member) removeMember(member);
       }
     });
-    links.add(link);
+    links.set(id, link);
     window.setTimeout(function () {
       if (!member) link.close();
     }, settings.connectTimeout);
   }
 
+  function handleRelay(message) {
+    if (typeof message !== 'object' || message === null || typeof message.from !== 'string') return;
+    const link = links.get(message.from);
+    if (message.event === 'open') {
+      if (!link) accept(message.from);
+    } else if (link && message.event === 'close') {
+      link.close();
+    } else if (link) {
+      link.receive(message.data);
+    }
+  }
+
   function close() {
     if (closed) return;
     closed = true;
-    Array.from(links).forEach(function (link) {
+    window.clearTimeout(openTimer);
+    relay.close();
+    Array.from(links.values()).forEach(function (link) {
       link.close();
     });
-    peer.destroy();
   }
 
-  Game.keepPeerReachable(peer);
-  peer.on('open', function () {
-    if (ready || closed) return;
-    ready = true;
-    publish();
-  });
-  peer.on('connection', accept);
-  peer.on('error', function () {
-    if (ready || closed) return;
+  function fail(text) {
+    if (closed) return;
     close();
-    events.onFail('Otaq yaratmaq alınmadı. İnternet bağlantısını yoxlayın.');
+    events.onFail(text);
+  }
+
+  const relay = Game.openRelay(code, 'host', {
+    onOpen: function () {
+      window.clearTimeout(openTimer);
+      ready = true;
+      publish();
+    },
+    onMessage: handleRelay,
+    onClose: function () {
+      fail(ready
+        ? 'Serverlə bağlantı kəsildi, otaq bağlandı.'
+        : 'Otaq yaratmaq alınmadı. İnternet bağlantısını yoxlayın.');
+    }
   });
+  const openTimer = window.setTimeout(function () {
+    fail('Server cavab vermir. Bir az sonra yenidən cəhd edin.');
+  }, settings.connectTimeout);
 
   return {
     isHost: true,

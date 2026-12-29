@@ -42,8 +42,8 @@ Game.config = {
   step: 1 / 120,
   goalPause: 2.5,
   network: {
-    version: 1,
-    idPrefix: 'car-football-',
+    version: 2,
+    relayUrl: '',
     codeLength: 10,
     botLevel: 'medium',
     stepsPerMessage: 4,
@@ -52,7 +52,6 @@ Game.config = {
     snapDistance: 4,
     maxBufferedBytes: 16384,
     maxMessagesPerSecond: 200,
-    maxPendingConnections: 8,
     connectTimeout: 20000,
     silenceTimeout: 10000
   }

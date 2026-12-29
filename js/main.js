@@ -218,6 +218,10 @@
   }
 
   function openRoom(create) {
+    if (!config.network.relayUrl || window.location.protocol === 'file:') {
+      menu.setStatus('Birgə oyun yalnız saytda işləyir.', false);
+      return;
+    }
     playing = false;
     matchActive = false;
     roomMatch = 0;
